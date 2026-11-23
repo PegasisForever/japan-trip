@@ -1569,7 +1569,7 @@
         "12": {
           "tips": [
             "Pick up the reserved gear: skis for Pegasis, a snowboard for Aoki, boots and helmets. Show the QR code from the booking email and a photo ID. Wear your own jacket, pants, gloves and goggles.",
-            "Buy lift tickets at the counter or online the day before.",
+            "Get the lift pass cards (booked and paid) from the ticket machine in the Dot Base Ski Center 1F: scan the QR code from the Hirafu-Hanazono Webshop email. No machine? There is one at the Ace Family Ticket Center.",
             "Leave all the gear in the daily storage at 15:50 for tomorrow."
           ]
         },
@@ -1593,8 +1593,8 @@
       "blurb": "The biggest Niseko slope, with light powder and Mt Yotei across the valley. Aoki learns to snowboard on the beginner area on both days, with Pegasis on skis next to Aoki.",
       "info": [
         {
-          "label": "Lift ticket 2026–27 (Peak season, Dec 24 – Feb 28)",
-          "value": "Hirafu & Hanazono 1 day ¥11,800 online (¥12,500 at the counter); afternoon 4 h ¥8,400 online (¥8,900)"
+          "label": "Lift pass",
+          "value": "Booked and paid: Hirafu & Hanazono 2-day pass each, Jan 29–30 (reservation 3246635); get the cards from the ticket machine with the QR code"
         },
         {
           "label": "Beginner area",
@@ -5100,7 +5100,7 @@
         {
           "place": "hirafu-base",
           "time": "11:00",
-          "note": "Pick up the booked rental (QR code in the email): skis for Pegasis, a snowboard for Aoki, boots, helmets. Buy lift tickets. Wear your own jacket, pants, gloves and goggles."
+          "note": "Pick up the booked rental (QR code in the email): skis for Pegasis, a snowboard for Aoki, boots, helmets. Get the lift pass cards from the ticket machine (QR code in the webshop email). Wear your own jacket, pants, gloves and goggles."
         },
         {
           "place": "niseko",
@@ -5175,7 +5175,7 @@
       "sleep": "niseko-container",
       "sleepNote": "Night 2 of 2 in the Niseko container house. Pack tonight: tomorrow you drive on to Sapporo.",
       "notes": [
-        "Lift ticket (peak season): Hirafu & Hanazono 1 day ¥11,800 online each (¥12,500 at the counter)."
+        "Lift passes: booked and paid, Hirafu & Hanazono 2 days each (Jan 29–30). Keep the cards for tomorrow: a new card for a lost one costs ¥3,500."
       ]
     },
     {
@@ -5204,7 +5204,7 @@
         {
           "place": "hirafu-base",
           "time": "10:00",
-          "note": "Take the gear out of storage; buy 1-day lift tickets."
+          "note": "Take the gear out of storage; use the same lift pass cards as yesterday (day 2 of 2)."
         },
         {
           "place": "niseko",
