@@ -132,7 +132,7 @@ function framePadding(m: maplibregl.Map, want: Pad) {
 }
 
 /**
- * Can this browser draw the map? The map needs WebGL. Some phones give a page none
+ * Can this browser draw the map? The map needs WebGL. Safari gives a page none when Lockdown Mode is on for the site
  * (seen on an iPhone Duo with iOS 27.2); then MapLibre stops with an error and, before this check, took all of the app with it.
  */
 let webgl: boolean | null = null
@@ -158,6 +158,8 @@ function NoMap() {
       <p>
         The map cannot show here: this browser gives the page no WebGL.
         <br />
+        On an iPhone, Lockdown Mode turns it off.
+        <br />
         The days and places still work.
       </p>
     </div>
@@ -170,8 +172,6 @@ export default function MapView(props: Props) {
   useEffect(() => {
     if (!ok) workerReady.then(() => setOk(true))
   }, [ok])
-  // Test mode (?nomap in the address): no map at all
-  if (window.ykFlags?.nomap) return <div className="map" />
   if (!hasWebGL()) return <NoMap />
   return ok ? <MapInner {...props} /> : <div className="map" />
 }
@@ -223,7 +223,7 @@ function MapInner(props: Props) {
               attribution: 'Terrain: Mapzen, AWS Open Data',
             },
           },
-          sky: window.ykFlags?.noterrain ? undefined : {
+          sky: {
             'sky-color': '#16324d',
             'horizon-color': '#9fb6c9',
             'fog-color': '#6f8597',
@@ -243,7 +243,6 @@ function MapInner(props: Props) {
         attributionControl: { compact: true },
       })
     } catch (e) {
-      window.ykLog?.(`map could not start: ${(e as Error)?.message ?? e}`)
       console.error(e)
       setBroken(true)
       return
@@ -256,13 +255,10 @@ function MapInner(props: Props) {
     m.on('pitch', () => {
       if (m.getLayer('ref')) m.setLayoutProperty('ref', 'visibility', m.getPitch() > 20 ? 'none' : 'visible')
     })
-    m.on('error', (e) => window.ykLog?.(`map error: ${e.error?.message ?? e}`))
     m.on('load', () => {
-      window.ykLog?.('map load')
       // The credits start open and cover pins in the lower right; keep them behind the (i) button
       box.current?.querySelector('.maplibregl-ctrl-attrib')?.classList.remove('maplibregl-compact-show')
-      // Test mode (?noterrain in the address): a flat map
-      if (!window.ykFlags?.noterrain) m.setTerrain({ source: 'dem', exaggeration: 1.25 })
+      m.setTerrain({ source: 'dem', exaggeration: 1.25 })
       m.addSource('routes', { type: 'geojson', data: { type: 'FeatureCollection', features: [] } })
       m.addLayer({
         id: 'routes-casing',
