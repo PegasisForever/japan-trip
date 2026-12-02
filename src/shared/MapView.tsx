@@ -131,6 +131,39 @@ function framePadding(m: maplibregl.Map, want: Pad) {
   return padding
 }
 
+/**
+ * Can this browser draw the map? The map needs WebGL. Some phones give a page none
+ * (seen on an iPhone Duo with iOS 27.2); then MapLibre stops with an error and, before this check, took all of the app with it.
+ */
+let webgl: boolean | null = null
+function hasWebGL() {
+  if (webgl === null) {
+    try {
+      const c = document.createElement('canvas')
+      const gl = c.getContext('webgl2') ?? c.getContext('webgl')
+      webgl = !!gl
+      // Give the test context back at once: a phone allows only a few
+      gl?.getExtension('WEBGL_lose_context')?.loseContext()
+    } catch {
+      webgl = false
+    }
+  }
+  return webgl
+}
+
+/** In place of the map, when it cannot show: the rest of the app (cards, days, places) still works */
+function NoMap() {
+  return (
+    <div className="map map-off">
+      <p>
+        The map cannot show here: this browser gives the page no WebGL.
+        <br />
+        The days and places still work.
+      </p>
+    </div>
+  )
+}
+
 /** Waits for the map worker, then shows the map */
 export default function MapView(props: Props) {
   const [ok, setOk] = useState(workerDone)
@@ -139,6 +172,7 @@ export default function MapView(props: Props) {
   }, [ok])
   // Test mode (?nomap in the address): no map at all
   if (window.ykFlags?.nomap) return <div className="map" />
+  if (!hasWebGL()) return <NoMap />
   return ok ? <MapInner {...props} /> : <div className="map" />
 }
 
@@ -146,6 +180,7 @@ function MapInner(props: Props) {
   const { days, places, routes, day, hovered, selected, hotLeg, focusLeg, lit, refit = 0, reselect = 0, hoverTips = false, found = null } = props
   const box = useRef<HTMLDivElement>(null)
   const map = useRef<maplibregl.Map | null>(null)
+  const [broken, setBroken] = useState(false)
   const markers = useRef<Map<string, { m: maplibregl.Marker; el: HTMLElement }>>(new Map())
   const ready = useRef(false)
   const pending = useRef<(() => void) | null>(null)
@@ -157,52 +192,62 @@ function MapInner(props: Props) {
 
   useEffect(() => {
     if (!box.current) return
-    const m = new maplibregl.Map({
-      container: box.current,
-      style: {
-        version: 8,
-        sources: {
-          sat: {
-            type: 'raster',
-            tiles: [`${ESRI}/World_Imagery/MapServer/tile/{z}/{y}/{x}`],
-            tileSize: 256,
-            maxzoom: 19,
-            attribution: 'Imagery © Esri, Maxar, Earthstar Geographics, and the GIS User Community',
+    let m: maplibregl.Map
+    // The map can still fail to start (for example, WebGL that the check above got but the map cannot use):
+    // show the message, not a black page
+    try {
+      m = new maplibregl.Map({
+        container: box.current,
+        style: {
+          version: 8,
+          sources: {
+            sat: {
+              type: 'raster',
+              tiles: [`${ESRI}/World_Imagery/MapServer/tile/{z}/{y}/{x}`],
+              tileSize: 256,
+              maxzoom: 19,
+              attribution: 'Imagery © Esri, Maxar, Earthstar Geographics, and the GIS User Community',
+            },
+            ref: {
+              type: 'raster',
+              tiles: [`${ESRI}/Reference/World_Boundaries_and_Places/MapServer/tile/{z}/{y}/{x}`],
+              tileSize: 256,
+              maxzoom: 19,
+            },
+            dem: {
+              type: 'raster-dem',
+              tiles: ['https://s3.amazonaws.com/elevation-tiles-prod/terrarium/{z}/{x}/{y}.png'],
+              encoding: 'terrarium',
+              tileSize: 256,
+              maxzoom: 14,
+              attribution: 'Terrain: Mapzen, AWS Open Data',
+            },
           },
-          ref: {
-            type: 'raster',
-            tiles: [`${ESRI}/Reference/World_Boundaries_and_Places/MapServer/tile/{z}/{y}/{x}`],
-            tileSize: 256,
-            maxzoom: 19,
+          sky: window.ykFlags?.noterrain ? undefined : {
+            'sky-color': '#16324d',
+            'horizon-color': '#9fb6c9',
+            'fog-color': '#6f8597',
+            'sky-horizon-blend': 0.6,
+            'horizon-fog-blend': 0.7,
+            'fog-ground-blend': 0.85,
+            'atmosphere-blend': 0.6,
           },
-          dem: {
-            type: 'raster-dem',
-            tiles: ['https://s3.amazonaws.com/elevation-tiles-prod/terrarium/{z}/{x}/{y}.png'],
-            encoding: 'terrarium',
-            tileSize: 256,
-            maxzoom: 14,
-            attribution: 'Terrain: Mapzen, AWS Open Data',
-          },
+          layers: [
+            { id: 'sat', type: 'raster', source: 'sat', paint: { 'raster-saturation': -0.15, 'raster-contrast': 0.05 } },
+            { id: 'ref', type: 'raster', source: 'ref', paint: { 'raster-opacity': 0.55 } },
+          ],
         },
-        sky: window.ykFlags?.noterrain ? undefined : {
-          'sky-color': '#16324d',
-          'horizon-color': '#9fb6c9',
-          'fog-color': '#6f8597',
-          'sky-horizon-blend': 0.6,
-          'horizon-fog-blend': 0.7,
-          'fog-ground-blend': 0.85,
-          'atmosphere-blend': 0.6,
-        },
-        layers: [
-          { id: 'sat', type: 'raster', source: 'sat', paint: { 'raster-saturation': -0.15, 'raster-contrast': 0.05 } },
-          { id: 'ref', type: 'raster', source: 'ref', paint: { 'raster-opacity': 0.55 } },
-        ],
-      },
-      center: [140.2, 38.6],
-      zoom: 4.6,
-      maxPitch: 70,
-      attributionControl: { compact: true },
-    })
+        center: [140.2, 38.6],
+        zoom: 4.6,
+        maxPitch: 70,
+        attributionControl: { compact: true },
+      })
+    } catch (e) {
+      window.ykLog?.(`map could not start: ${(e as Error)?.message ?? e}`)
+      console.error(e)
+      setBroken(true)
+      return
+    }
     if (hoverTips) m.addControl(new maplibregl.NavigationControl({ visualizePitch: true }), 'bottom-right')
     // A tab that was hidden (display: none) has a map of size 0; draw it again when it shows
     const ro = new ResizeObserver(() => m.resize())
@@ -479,6 +524,7 @@ function MapInner(props: Props) {
     })
   }, [found])
 
+  if (broken) return <NoMap />
   return <div ref={box} className="map" />
 }
 

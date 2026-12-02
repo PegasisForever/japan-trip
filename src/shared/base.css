@@ -53,6 +53,18 @@
   background: #0b1520;
 }
 
+/* No WebGL: a message in place of the map, above the bottom cards */
+.map-off {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0 32px 180px;
+  text-align: center;
+  color: rgba(255, 255, 255, 0.75);
+  font-size: 15px;
+  line-height: 1.5;
+}
+
 /* ---------- Whose pick ---------- */
 /* The long label ("Aoki's pick"); the short word is for the timeline cards only */
 .pick-short {
