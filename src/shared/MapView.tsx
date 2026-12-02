@@ -137,6 +137,8 @@ export default function MapView(props: Props) {
   useEffect(() => {
     if (!ok) workerReady.then(() => setOk(true))
   }, [ok])
+  // Test mode (?nomap in the address): no map at all
+  if (window.ykFlags?.nomap) return <div className="map" />
   return ok ? <MapInner {...props} /> : <div className="map" />
 }
 
@@ -182,7 +184,7 @@ function MapInner(props: Props) {
             attribution: 'Terrain: Mapzen, AWS Open Data',
           },
         },
-        sky: {
+        sky: window.ykFlags?.noterrain ? undefined : {
           'sky-color': '#16324d',
           'horizon-color': '#9fb6c9',
           'fog-color': '#6f8597',
@@ -209,10 +211,13 @@ function MapInner(props: Props) {
     m.on('pitch', () => {
       if (m.getLayer('ref')) m.setLayoutProperty('ref', 'visibility', m.getPitch() > 20 ? 'none' : 'visible')
     })
+    m.on('error', (e) => window.ykLog?.(`map error: ${e.error?.message ?? e}`))
     m.on('load', () => {
+      window.ykLog?.('map load')
       // The credits start open and cover pins in the lower right; keep them behind the (i) button
       box.current?.querySelector('.maplibregl-ctrl-attrib')?.classList.remove('maplibregl-compact-show')
-      m.setTerrain({ source: 'dem', exaggeration: 1.25 })
+      // Test mode (?noterrain in the address): a flat map
+      if (!window.ykFlags?.noterrain) m.setTerrain({ source: 'dem', exaggeration: 1.25 })
       m.addSource('routes', { type: 'geojson', data: { type: 'FeatureCollection', features: [] } })
       m.addLayer({
         id: 'routes-casing',
